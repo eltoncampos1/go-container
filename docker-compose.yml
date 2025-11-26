@@ -1,0 +1,28 @@
+version: "3.9"
+
+services:
+  app:
+    image: golang:1.25
+    container_name: container-app
+    working_dir: /workspace
+    command: bash
+    stdin_open: true
+    tty: true
+
+    volumes:
+      - .:/workspace:delegated   # código do host -> container
+      - /workspace/bin           # binários compilados
+      - /workspace/pkg           # cache de builds do Go
+
+    environment:
+      - CGO_ENABLED=0
+      - GO111MODULE=on
+      - GOPATH=/go
+      - GOMODCACHE=/go/pkg/mod
+      - GOCACHE=/workspace/.cache
+
+
+    user: "${UID:-1000}:${GID:-1000}"
+
+    privileged: true
+
