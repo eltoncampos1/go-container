@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"strconv"
 	"syscall"
 )
 
@@ -38,6 +40,7 @@ func run() {
 
 func child() {
 	fmt.Printf("Running %v as %d\n", os.Args[2:], os.Getpid())
+	cg()
 	syscall.Sethostname([]byte("container"))
 	syscall.Chroot("/")
 	syscall.Chdir("/")
@@ -49,6 +52,18 @@ func child() {
 	cmd.Run()
 
 	syscall.Unmount("/proc", 0)
+}
+
+func cg() {
+	cgroups := "/sys/fs/cgroup/"
+	pids := filepath.Join(cgroups, "pids")
+	err := os.Mkdir(filepath.Join(pids, "me"), 0755)
+	if err != nil && !os.IsExist(err) {
+		panic(err)
+	}
+	must(os.WriteFile(filepath.Join(pids, "me/pids.max"), []byte("20"), 0700))
+	must(os.WriteFile(filepath.Join(pids, "me/notify_on_release"), []byte("1"), 0700))
+	must(os.WriteFile(filepath.Join(pids, "me/cgroups.procs"), []byte(strconv.Itoa(os.Getpid())), 0700))
 }
 
 func must(err error) {
